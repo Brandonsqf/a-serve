@@ -51,7 +51,7 @@ export const renderer = jsxRenderer(({ children }) => {
         
         {/* Custom JavaScript */}
         <script src="/static/app.js"></script>
-        <script src="/static/fast-booking.js"></script>
+        <script src="/static/fast-booking-simple.js"></script>
       </body>
     </html>
   );

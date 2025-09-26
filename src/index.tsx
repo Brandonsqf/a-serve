@@ -15,6 +15,7 @@ import pricingRoutes from './routes/pricing';
 import availabilityRoutes from './routes/availability';
 import paymentsRoutes from './routes/payments';
 import fastBookingRoutes from './routes/fast-booking';
+import analyticsRoutes from './routes/analytics';
 import performanceRoutes from './routes/performance';
 
 const app = new Hono<{ Bindings: EnhancedBindings }>();
@@ -69,6 +70,7 @@ app.route('/api/pricing', pricingRoutes);
 app.route('/api/availability', availabilityRoutes);
 app.route('/api/payments', paymentsRoutes);
 app.route('/api/fast-booking', fastBookingRoutes);
+app.route('/api/analytics', analyticsRoutes);
 app.route('/api/performance', performanceRoutes);
 
 // Health check endpoint

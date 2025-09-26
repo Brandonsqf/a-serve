@@ -47,7 +47,7 @@
 - **🚀 Enhanced AI Platform**: [https://3000-it9rc81svggm915cqo2kx-6532622b.e2b.dev](https://3000-it9rc81svggm915cqo2kx-6532622b.e2b.dev)
 - **⚡ NEW: Ultra-Fast Booking**: Click "Fast Book (3 Steps, <1.5s)" - Revolutionary booking flow
 - **🤖 Try AI Booking**: Click "Book with AI Assistant" on homepage  
-- **📊 Performance Dashboard**: [https://3000-it9rc81svggm915cqo2kx-6532622b.e2b.dev/api/performance/dashboard](https://3000-it9rc81svggm915cqo2kx-6532622b.e2b.dev/api/performance/dashboard)
+- **📊 Performance Analytics**: [https://3000-it9rc81svggm915cqo2kx-6532622b.e2b.dev/api/analytics/dashboard](https://3000-it9rc81svggm915cqo2kx-6532622b.e2b.dev/api/analytics/dashboard)
 - **⚡ API Health**: [https://3000-it9rc81svggm915cqo2kx-6532622b.e2b.dev/api/health](https://3000-it9rc81svggm915cqo2kx-6532622b.e2b.dev/api/health)
 - **🔗 WebSocket**: `wss://3000-it9rc81svggm915cqo2kx-6532622b.e2b.dev/ws`
 

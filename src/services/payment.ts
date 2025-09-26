@@ -13,7 +13,7 @@ export class PaymentService {
   async createPaymentIntent(
     amount: number, 
     currency: string = 'usd',
-    metadata: { booking_id: string; customer_id: string }
+    metadata: any
   ): Promise<PaymentIntent | null> {
     try {
       const paymentIntent = await this.stripe.paymentIntents.create({
@@ -22,9 +22,19 @@ export class PaymentService {
         automatic_payment_methods: {
           enabled: true,
         },
+        payment_method_options: {
+          // Enable Apple Pay
+          us_bank_account: {
+            verification_method: 'automatic'
+          },
+          // Configure cards for Apple Pay/Google Pay
+          card: {
+            request_three_d_secure: 'automatic'
+          }
+        },
         capture_method: 'manual', // Hold funds until service completion
         metadata: metadata,
-        description: `A-Serve booking #${metadata.booking_id}`
+        description: `A-Serve booking #${metadata.booking_id || 'unknown'}`
       });
 
       return {
