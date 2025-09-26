@@ -196,6 +196,16 @@ export class PaymentService {
     }
   }
 
+  async verifyPaymentIntent(paymentIntentId: string): Promise<boolean> {
+    try {
+      const paymentIntent = await this.stripe.paymentIntents.retrieve(paymentIntentId);
+      return paymentIntent.status === 'requires_confirmation' || paymentIntent.status === 'succeeded';
+    } catch (error) {
+      console.error('Payment intent verification error:', error);
+      return false;
+    }
+  }
+
   async handleWebhook(
     payload: string, 
     signature: string, 

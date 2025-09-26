@@ -46,8 +46,12 @@ export const renderer = jsxRenderer(({ children }) => {
         <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/dayjs.min.js"></script>
         
+        {/* Stripe.js for payments */}
+        <script src="https://js.stripe.com/v3/"></script>
+        
         {/* Custom JavaScript */}
         <script src="/static/app.js"></script>
+        <script src="/static/fast-booking.js"></script>
       </body>
     </html>
   );

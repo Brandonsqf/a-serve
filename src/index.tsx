@@ -14,6 +14,8 @@ import aiBookingRoutes from './routes/ai-booking';
 import pricingRoutes from './routes/pricing';
 import availabilityRoutes from './routes/availability';
 import paymentsRoutes from './routes/payments';
+import fastBookingRoutes from './routes/fast-booking';
+import performanceRoutes from './routes/performance';
 
 const app = new Hono<{ Bindings: EnhancedBindings }>();
 
@@ -66,6 +68,8 @@ app.route('/api/ai-booking', aiBookingRoutes);
 app.route('/api/pricing', pricingRoutes);
 app.route('/api/availability', availabilityRoutes);
 app.route('/api/payments', paymentsRoutes);
+app.route('/api/fast-booking', fastBookingRoutes);
+app.route('/api/performance', performanceRoutes);
 
 // Health check endpoint
 app.get('/api/health', (c) => {
@@ -89,6 +93,10 @@ app.get('/', (c) => {
           <p className="tagline">Professional home repair services on-demand</p>
           <p className="subtitle">Licensed • Insured • Trusted</p>
           <div className="cta-buttons">
+            <button id="fastBookBtn" className="btn btn-primary fast-booking-btn">
+              <i className="fas fa-bolt"></i>
+              Fast Book (3 Steps, &lt;1.5s)
+            </button>
             <button className="btn btn-primary ai-booking-btn" onclick="showAIBooking()">
               <i className="fas fa-robot"></i>
               Book with AI Assistant
