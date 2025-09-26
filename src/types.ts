@@ -250,3 +250,149 @@ export interface PaginatedResponse<T> {
     totalPages: number;
   };
 }
+
+// AI Booking Types
+export interface AIBookingIntent {
+  trade?: 'plumbing' | 'electrical' | 'hvac' | 'handyman';
+  service_type?: string;
+  urgency?: 'standard' | 'urgent' | 'emergency';
+  zip_code?: string;
+  preferred_time?: string;
+  notes?: string;
+  confidence: number;
+}
+
+export interface AIConversation {
+  id: string;
+  customer_id?: number;
+  messages: AIMessage[];
+  current_step: 'intent' | 'address' | 'scheduling' | 'confirmation' | 'completed';
+  extracted_intent?: AIBookingIntent;
+  booking_id?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AIMessage {
+  id: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  timestamp: string;
+  metadata?: {
+    intent_extracted?: AIBookingIntent;
+    pricing_quote?: PricingQuote;
+    availability_slots?: AvailabilitySlot[];
+  };
+}
+
+// Pricing and Availability Types
+export interface PricingQuote {
+  service_item_id: number;
+  diagnostic_fee: number;
+  service_min: number;
+  service_max: number;
+  estimated_duration: number;
+  urgency_multiplier: number;
+  total_min: number;
+  total_max: number;
+  currency: string;
+}
+
+export interface AvailabilitySlot {
+  slot_id: string;
+  date: string;
+  start_time: string;
+  end_time: string;
+  pro_id?: number;
+  pro_name?: string;
+  pro_rating?: number;
+  eta_minutes?: number;
+}
+
+// Payment Types
+export interface PaymentIntent {
+  id: string;
+  client_secret: string;
+  amount: number;
+  currency: string;
+  status: string;
+  metadata: {
+    booking_id: string;
+    customer_id: string;
+  };
+}
+
+export interface StripeConnect {
+  account_id: string;
+  charges_enabled: boolean;
+  payouts_enabled: boolean;
+  requirements: {
+    currently_due: string[];
+    eventually_due: string[];
+    past_due: string[];
+  };
+}
+
+// Real-time Communication Types
+export interface WebSocketMessage {
+  type: 'booking_update' | 'chat_message' | 'location_update' | 'dispatch_update';
+  booking_id: number;
+  data: any;
+  timestamp: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  booking_id: number;
+  sender_id: number;
+  sender_role: 'customer' | 'pro' | 'admin' | 'ai';
+  content: string;
+  message_type: 'text' | 'image' | 'location' | 'system';
+  created_at: string;
+}
+
+// Dispatch and Location Types
+export interface Dispatch extends Omit<Dispatch, 'id'> {
+  id: number;
+  current_location?: {
+    latitude: number;
+    longitude: number;
+    updated_at: string;
+  };
+  estimated_arrival?: string;
+}
+
+export interface LocationUpdate {
+  booking_id: number;
+  pro_id: number;
+  latitude: number;
+  longitude: number;
+  heading?: number;
+  speed?: number;
+  timestamp: string;
+}
+
+// Voice Booking Types
+export interface VoiceSession {
+  id: string;
+  customer_id?: number;
+  phone_number?: string;
+  transcript: string;
+  status: 'active' | 'completed' | 'failed';
+  ai_conversation_id?: string;
+  created_at: string;
+}
+
+// Enhanced Bindings for new services
+export interface EnhancedBindings extends Bindings {
+  // Environment variables
+  OPENAI_API_KEY: string;
+  STRIPE_SECRET_KEY: string;
+  STRIPE_PUBLISHABLE_KEY: string;
+  STRIPE_WEBHOOK_SECRET: string;
+  JWT_SECRET: string;
+  WEBSOCKET_AUTH_SECRET: string;
+  GOOGLE_MAPS_API_KEY?: string;
+  TWILIO_ACCOUNT_SID?: string;
+  TWILIO_AUTH_TOKEN?: string;
+}

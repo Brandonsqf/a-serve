@@ -3,14 +3,22 @@ import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { serveStatic } from 'hono/cloudflare-workers';
 import { renderer } from './renderer';
-import { Bindings } from './types';
+import { EnhancedBindings } from './types';
+import { WebSocketService } from './services/websocket';
 
 // Import route modules
 import authRoutes from './routes/auth';
 import servicesRoutes from './routes/services';
 import bookingsRoutes from './routes/bookings';
+import aiBookingRoutes from './routes/ai-booking';
+import pricingRoutes from './routes/pricing';
+import availabilityRoutes from './routes/availability';
+import paymentsRoutes from './routes/payments';
 
-const app = new Hono<{ Bindings: Bindings }>();
+const app = new Hono<{ Bindings: EnhancedBindings }>();
+
+// Initialize WebSocket service
+let wsService: WebSocketService;
 
 // Middleware
 app.use('*', logger());
@@ -27,10 +35,37 @@ app.use('/favicon.ico', serveStatic({ path: './public/favicon.ico' }));
 // Use JSX renderer for HTML pages
 app.use('*', renderer);
 
+// Initialize WebSocket service middleware
+app.use('*', async (c, next) => {
+  if (!wsService) {
+    wsService = new WebSocketService(c.env);
+  }
+  c.set('wsService', wsService);
+  await next();
+});
+
+// WebSocket upgrade endpoint
+app.get('/ws', async (c) => {
+  if (!wsService) {
+    wsService = new WebSocketService(c.env);
+  }
+  
+  const upgradeHeader = c.req.header('Upgrade');
+  if (upgradeHeader === 'websocket') {
+    return await wsService.handleWebSocketUpgrade(c.req.raw);
+  }
+  
+  return c.text('WebSocket upgrade required', 400);
+});
+
 // API Routes
 app.route('/api/auth', authRoutes);
 app.route('/api/services', servicesRoutes);
 app.route('/api/bookings', bookingsRoutes);
+app.route('/api/ai-booking', aiBookingRoutes);
+app.route('/api/pricing', pricingRoutes);
+app.route('/api/availability', availabilityRoutes);
+app.route('/api/payments', paymentsRoutes);
 
 // Health check endpoint
 app.get('/api/health', (c) => {
@@ -54,9 +89,13 @@ app.get('/', (c) => {
           <p className="tagline">Professional home repair services on-demand</p>
           <p className="subtitle">Licensed • Insured • Trusted</p>
           <div className="cta-buttons">
-            <button className="btn btn-primary" onclick="showBookingFlow()">
+            <button className="btn btn-primary ai-booking-btn" onclick="showAIBooking()">
+              <i className="fas fa-robot"></i>
+              Book with AI Assistant
+            </button>
+            <button className="btn btn-secondary" onclick="showBookingFlow()">
               <i className="fas fa-search"></i>
-              Book a Service
+              Browse Services
             </button>
             <button className="btn btn-secondary" onclick="showProSignup()">
               <i className="fas fa-user-tie"></i>
@@ -115,6 +154,50 @@ app.get('/', (c) => {
           <span className="close">&times;</span>
           <div id="bookingContent">
             {/* Booking flow loaded dynamically */}
+          </div>
+        </div>
+      </div>
+
+      <div id="aiBookingModal" className="modal">
+        <div className="modal-content ai-booking-modal">
+          <span className="close">&times;</span>
+          <div id="aiBookingContent">
+            <div className="ai-chat-header">
+              <div className="ai-avatar">
+                <i className="fas fa-robot"></i>
+              </div>
+              <div className="ai-info">
+                <h3>A-Serve AI Assistant</h3>
+                <p>I'll help you book the perfect service professional</p>
+              </div>
+            </div>
+            <div className="ai-chat-container">
+              <div id="aiChatMessages" className="ai-chat-messages">
+                <div className="ai-message">
+                  <div className="ai-avatar-small">🤖</div>
+                  <div className="message-content">
+                    Hi! I'm here to help you book a home repair service. What do you need fixed today?
+                  </div>
+                </div>
+              </div>
+              <div className="ai-chat-input">
+                <div className="input-container">
+                  <input type="text" id="aiChatInput" placeholder="Describe what you need fixed..." />
+                  <button id="aiSendBtn" className="send-btn">
+                    <i className="fas fa-paper-plane"></i>
+                  </button>
+                  <button id="aiVoiceBtn" className="voice-btn" title="Voice input">
+                    <i className="fas fa-microphone"></i>
+                  </button>
+                </div>
+                <div className="ai-suggestions" id="aiSuggestions">
+                  <button onclick="sendAIMessage('My toilet is clogged')">🚽 Toilet clogged</button>
+                  <button onclick="sendAIMessage('Electrical outlet not working')">⚡ Outlet issue</button>
+                  <button onclick="sendAIMessage('AC not cooling')">❄️ AC problems</button>
+                  <button onclick="sendAIMessage('Leaky faucet')">🚰 Leaky faucet</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -4,6 +4,10 @@
 let currentUser = null;
 let services = [];
 let currentBooking = null;
+let aiConversation = null;
+let websocket = null;
+let isRecording = false;
+let mediaRecorder = null;
 
 // Initialize app when DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
@@ -27,6 +31,11 @@ async function initializeApp() {
     
     // Set up event listeners
     setupEventListeners();
+    
+    // Initialize WebSocket connection if authenticated
+    if (currentUser) {
+        initializeWebSocket();
+    }
 }
 
 // Check authentication status
@@ -893,4 +902,496 @@ function updateProAvailability(isAvailable) {
 function showProfile() {
     // TODO: Implement profile management
     console.log('Showing profile...');
+}
+
+// AI Booking Functions
+function showAIBooking() {
+    const modal = document.getElementById('aiBookingModal');
+    showModal(modal);
+    
+    // Initialize AI chat if not already done
+    if (!aiConversation) {
+        initializeAIChat();
+    }
+    
+    // Set up event listeners for AI chat
+    setupAIChatListeners();
+}
+
+function initializeAIChat() {
+    const messagesContainer = document.getElementById('aiChatMessages');
+    
+    // Clear existing messages except the initial greeting
+    const initialMessage = messagesContainer.querySelector('.ai-message');
+    if (initialMessage) {
+        messagesContainer.innerHTML = '';
+        messagesContainer.appendChild(initialMessage);
+    }
+    
+    aiConversation = {
+        id: null,
+        messages: [],
+        step: 'intent'
+    };
+}
+
+function setupAIChatListeners() {
+    const chatInput = document.getElementById('aiChatInput');
+    const sendBtn = document.getElementById('aiSendBtn');
+    const voiceBtn = document.getElementById('aiVoiceBtn');
+    
+    // Send message on Enter key
+    chatInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendAIMessage();
+        }
+    });
+    
+    // Send button click
+    sendBtn.addEventListener('click', sendAIMessage);
+    
+    // Voice button click
+    voiceBtn.addEventListener('click', toggleVoiceRecording);
+    
+    // Focus on input
+    chatInput.focus();
+}
+
+async function sendAIMessage(message = null) {
+    const chatInput = document.getElementById('aiChatInput');
+    const messageText = message || chatInput.value.trim();
+    
+    if (!messageText) return;
+    
+    // Clear input
+    if (!message) chatInput.value = '';
+    
+    // Add user message to chat
+    addMessageToChat(messageText, 'user');
+    
+    // Show typing indicator
+    showTypingIndicator();
+    
+    try {
+        const response = await axios.post('/api/ai-booking/chat', {
+            message: messageText,
+            conversation_id: aiConversation?.id
+        });
+        
+        if (response.data.success) {
+            const data = response.data.data;
+            
+            // Update conversation
+            aiConversation.id = data.conversation_id;
+            aiConversation.step = data.current_step;
+            
+            // Remove typing indicator
+            removeTypingIndicator();
+            
+            // Add AI response
+            addMessageToChat(data.message.content, 'assistant');
+            
+            // Handle special metadata (pricing, availability, etc.)
+            if (data.metadata) {
+                handleAIMetadata(data.metadata);
+            }
+            
+            // Update suggestions based on step
+            updateAISuggestions(data.current_step, data.extracted_intent);
+            
+        } else {
+            removeTypingIndicator();
+            addMessageToChat('Sorry, I encountered an error. Please try again.', 'assistant');
+        }
+        
+    } catch (error) {
+        console.error('AI chat error:', error);
+        removeTypingIndicator();
+        addMessageToChat('I apologize, but I\'m having trouble right now. Please try again later.', 'assistant');
+    }
+}
+
+function addMessageToChat(content, role) {
+    const messagesContainer = document.getElementById('aiChatMessages');
+    const messageDiv = document.createElement('div');
+    messageDiv.className = role === 'user' ? 'user-message' : 'ai-message';
+    
+    const avatarDiv = document.createElement('div');
+    avatarDiv.className = role === 'user' ? 'user-avatar-small' : 'ai-avatar-small';
+    avatarDiv.innerHTML = role === 'user' ? '👤' : '🤖';
+    
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'message-content';
+    contentDiv.innerHTML = content;
+    
+    messageDiv.appendChild(avatarDiv);
+    messageDiv.appendChild(contentDiv);
+    
+    messagesContainer.appendChild(messageDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function showTypingIndicator() {
+    const messagesContainer = document.getElementById('aiChatMessages');
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'ai-message typing-indicator';
+    typingDiv.id = 'typingIndicator';
+    
+    const avatarDiv = document.createElement('div');
+    avatarDiv.className = 'ai-avatar-small';
+    avatarDiv.innerHTML = '🤖';
+    
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'message-content';
+    contentDiv.innerHTML = `
+        <div class="typing-dots">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+    `;
+    
+    typingDiv.appendChild(avatarDiv);
+    typingDiv.appendChild(contentDiv);
+    
+    messagesContainer.appendChild(typingDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function removeTypingIndicator() {
+    const typingIndicator = document.getElementById('typingIndicator');
+    if (typingIndicator) {
+        typingIndicator.remove();
+    }
+}
+
+function handleAIMetadata(metadata) {
+    if (metadata.pricing_quote) {
+        displayPricingCard(metadata.pricing_quote);
+    }
+    
+    if (metadata.availability_slots) {
+        displayAvailabilitySlots(metadata.availability_slots);
+    }
+}
+
+function displayPricingCard(quote) {
+    const messagesContainer = document.getElementById('aiChatMessages');
+    const cardDiv = document.createElement('div');
+    cardDiv.className = 'ai-pricing-card';
+    
+    cardDiv.innerHTML = `
+        <div class="ai-pricing-header">
+            <div class="service-title">Service Pricing</div>
+            <div class="urgency-badge urgency-${quote.urgency || 'standard'}">
+                ${(quote.urgency || 'standard').charAt(0).toUpperCase() + (quote.urgency || 'standard').slice(1)}
+            </div>
+        </div>
+        <div class="pricing-breakdown">
+            <div class="price-item">
+                <div class="price-label">Diagnostic Fee</div>
+                <div class="price-value">$${quote.diagnostic_fee}</div>
+            </div>
+            <div class="price-item">
+                <div class="price-label">Service Range</div>
+                <div class="price-value">$${quote.service_min} - $${quote.service_max}</div>
+            </div>
+        </div>
+        <div class="text-center">
+            <small>Total estimated: $${quote.total_min} - $${quote.total_max}</small>
+        </div>
+    `;
+    
+    messagesContainer.appendChild(cardDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function displayAvailabilitySlots(slots) {
+    const messagesContainer = document.getElementById('aiChatMessages');
+    const slotsDiv = document.createElement('div');
+    slotsDiv.className = 'ai-availability-slots';
+    
+    let slotsHTML = '<h4>Available Time Slots:</h4>';
+    slots.forEach((slot, index) => {
+        const date = new Date(slot.date + ' ' + slot.start_time);
+        const formattedDate = date.toLocaleDateString('en-US', { 
+            weekday: 'long', 
+            month: 'short', 
+            day: 'numeric' 
+        });
+        const formattedTime = date.toLocaleTimeString('en-US', { 
+            hour: 'numeric', 
+            minute: '2-digit',
+            hour12: true 
+        });
+        
+        slotsHTML += `
+            <button class="slot-button" onclick="selectTimeSlot('${slot.slot_id}', ${index})">
+                <div class="slot-time">${formattedDate} at ${formattedTime}</div>
+                <div class="slot-details">
+                    ${slot.pro_name ? `Pro: ${slot.pro_name}` : ''} 
+                    ${slot.eta_minutes ? `• ETA: ${slot.eta_minutes} min` : ''}
+                    ${slot.pro_rating ? `• Rating: ${slot.pro_rating.toFixed(1)}⭐` : ''}
+                </div>
+            </button>
+        `;
+    });
+    
+    slotsDiv.innerHTML = slotsHTML;
+    messagesContainer.appendChild(slotsDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function selectTimeSlot(slotId, index) {
+    // Highlight selected slot
+    document.querySelectorAll('.slot-button').forEach((btn, i) => {
+        if (i === index) {
+            btn.classList.add('selected');
+        } else {
+            btn.classList.remove('selected');
+        }
+    });
+    
+    // Store selected slot
+    aiConversation.selectedSlot = slotId;
+    
+    // Send confirmation message
+    setTimeout(() => {
+        sendAIMessage('I want to book this time slot');
+    }, 500);
+}
+
+function updateAISuggestions(step, intent) {
+    const suggestionsContainer = document.getElementById('aiSuggestions');
+    
+    let suggestions = [];
+    
+    switch (step) {
+        case 'intent':
+            suggestions = [
+                '🚽 Toilet is clogged',
+                '⚡ Outlet not working', 
+                '❄️ AC not cooling',
+                '🚰 Leaky faucet'
+            ];
+            break;
+            
+        case 'address':
+            suggestions = [
+                '📍 Use my profile address',
+                '🏠 This is my home address',
+                '🏢 This is a rental property'
+            ];
+            break;
+            
+        case 'scheduling':
+            suggestions = [
+                '⏰ As soon as possible',
+                '📅 Tomorrow morning',
+                '🌅 This afternoon'
+            ];
+            break;
+            
+        case 'confirmation':
+            suggestions = [
+                '✅ Yes, book it!',
+                '📝 Add special instructions',
+                '💳 How do I pay?'
+            ];
+            break;
+            
+        default:
+            suggestions = [];
+    }
+    
+    suggestionsContainer.innerHTML = '';
+    suggestions.forEach(suggestion => {
+        const btn = document.createElement('button');
+        btn.textContent = suggestion;
+        btn.onclick = () => sendAIMessage(suggestion.substring(2)); // Remove emoji
+        suggestionsContainer.appendChild(btn);
+    });
+}
+
+// Voice Recording Functions
+async function toggleVoiceRecording() {
+    const voiceBtn = document.getElementById('aiVoiceBtn');
+    
+    if (!isRecording) {
+        await startVoiceRecording();
+        voiceBtn.classList.add('recording');
+        voiceBtn.innerHTML = '<i class="fas fa-stop"></i>';
+    } else {
+        await stopVoiceRecording();
+        voiceBtn.classList.remove('recording');
+        voiceBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+    }
+}
+
+async function startVoiceRecording() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        
+        mediaRecorder = new MediaRecorder(stream);
+        const audioChunks = [];
+        
+        mediaRecorder.ondataavailable = (event) => {
+            audioChunks.push(event.data);
+        };
+        
+        mediaRecorder.onstop = async () => {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+            await processVoiceRecording(audioBlob);
+            
+            // Stop all tracks to release microphone
+            stream.getTracks().forEach(track => track.stop());
+        };
+        
+        mediaRecorder.start();
+        isRecording = true;
+        
+        // Show recording indicator
+        addMessageToChat('🎤 Recording... Click stop when finished', 'assistant');
+        
+    } catch (error) {
+        console.error('Voice recording error:', error);
+        addMessageToChat('Sorry, I couldn\'t access your microphone. Please check permissions.', 'assistant');
+    }
+}
+
+async function stopVoiceRecording() {
+    if (mediaRecorder && isRecording) {
+        mediaRecorder.stop();
+        isRecording = false;
+    }
+}
+
+async function processVoiceRecording(audioBlob) {
+    try {
+        // Convert audio to text (simplified - would need speech recognition service)
+        addMessageToChat('🎧 Processing your voice message...', 'assistant');
+        
+        // For demo purposes, we'll simulate voice transcription
+        setTimeout(() => {
+            const demoTranscript = 'My toilet is clogged and I need help today';
+            addMessageToChat(`Voice message: "${demoTranscript}"`, 'user');
+            
+            // Process the transcript through AI
+            sendAIMessage(demoTranscript);
+        }, 2000);
+        
+    } catch (error) {
+        console.error('Voice processing error:', error);
+        addMessageToChat('Sorry, I couldn\'t process your voice message. Please try typing instead.', 'assistant');
+    }
+}
+
+// WebSocket Functions for Real-time Updates
+function initializeWebSocket() {
+    if (!currentUser || websocket) return;
+    
+    try {
+        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${wsProtocol}//${window.location.host}/ws?token=${btoa(JSON.stringify({ userId: currentUser.user.id, role: currentUser.user.role, exp: Date.now() + 86400000 }))}`;
+        
+        websocket = new WebSocket(wsUrl);
+        
+        websocket.onopen = () => {
+            console.log('WebSocket connected');
+            showRealTimeIndicator('Connected to real-time updates');
+        };
+        
+        websocket.onmessage = (event) => {
+            const message = JSON.parse(event.data);
+            handleWebSocketMessage(message);
+        };
+        
+        websocket.onclose = () => {
+            console.log('WebSocket disconnected');
+            websocket = null;
+            
+            // Attempt to reconnect after 5 seconds
+            setTimeout(initializeWebSocket, 5000);
+        };
+        
+        websocket.onerror = (error) => {
+            console.error('WebSocket error:', error);
+        };
+        
+    } catch (error) {
+        console.error('WebSocket initialization error:', error);
+    }
+}
+
+function handleWebSocketMessage(message) {
+    switch (message.type) {
+        case 'booking_update':
+            handleBookingUpdate(message);
+            break;
+            
+        case 'dispatch_update':
+            handleDispatchUpdate(message);
+            break;
+            
+        case 'chat_message':
+            handleChatMessage(message);
+            break;
+            
+        case 'location_update':
+            handleLocationUpdate(message);
+            break;
+            
+        default:
+            console.log('Unknown WebSocket message:', message);
+    }
+}
+
+function handleBookingUpdate(message) {
+    showRealTimeIndicator(`Booking #${message.booking_id} updated: ${message.data.update_type}`);
+    
+    // Update UI if we're viewing this booking
+    if (window.location.pathname.includes('dashboard')) {
+        // Refresh booking data
+        loadCustomerBookings();
+    }
+}
+
+function handleDispatchUpdate(message) {
+    const status = message.data.status;
+    const statusText = {
+        'offered': 'Finding pro for your job',
+        'accepted': 'Pro accepted your job',
+        'declined': 'Looking for another pro',
+        'timeout': 'Reassigning to another pro'
+    }[status] || status;
+    
+    showRealTimeIndicator(`Job update: ${statusText}`);
+}
+
+function handleChatMessage(message) {
+    // Handle real-time chat messages if chat is open
+    console.log('New chat message:', message.data);
+}
+
+function handleLocationUpdate(message) {
+    showRealTimeIndicator(`Pro is ${message.data.eta_minutes} minutes away`);
+}
+
+function showRealTimeIndicator(text) {
+    const indicator = document.querySelector('.real-time-indicator') || createRealTimeIndicator();
+    indicator.textContent = text;
+    indicator.classList.add('show');
+    
+    // Hide after 5 seconds
+    setTimeout(() => {
+        indicator.classList.remove('show');
+    }, 5000);
+}
+
+function createRealTimeIndicator() {
+    const indicator = document.createElement('div');
+    indicator.className = 'real-time-indicator';
+    document.body.appendChild(indicator);
+    return indicator;
 }
