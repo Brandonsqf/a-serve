@@ -89,26 +89,30 @@ app.get('/', (c) => {
       <div className="hero-section">
         <div className="hero-content">
           <div className="logo-container">
-            <i className="fas fa-tools"></i>
+            <i className="fas fa-hammer"></i>
             <h1>A-Serve</h1>
           </div>
           <p className="tagline">Professional home repair services on-demand</p>
-          <p className="subtitle">Licensed • Insured • Trusted</p>
+          <p className="subtitle">
+            <i className="fas fa-certificate text-yellow-300 mr-1"></i>Licensed • 
+            <i className="fas fa-shield-alt text-green-300 mx-1"></i>Insured • 
+            <i className="fas fa-star text-yellow-300 mx-1"></i>Trusted
+          </p>
           <div className="cta-buttons">
             <button id="fastBookBtn" className="btn btn-primary fast-booking-btn" onclick="showFastBookModal()">
-              <i className="fas fa-bolt"></i>
+              <i className="fas fa-rocket"></i>
               Fast Book (3 Steps, &lt;1.5s)
             </button>
             <button className="btn btn-primary ai-booking-btn" onclick="showAIBooking()">
-              <i className="fas fa-robot"></i>
+              <i className="fas fa-brain"></i>
               Book with AI Assistant
             </button>
             <button className="btn btn-secondary" onclick="showBookingFlow()">
-              <i className="fas fa-search"></i>
+              <i className="fas fa-th-large"></i>
               Browse Services
             </button>
             <button className="btn btn-secondary" onclick="showProSignup()">
-              <i className="fas fa-user-tie"></i>
+              <i className="fas fa-hard-hat"></i>
               Join as Pro
             </button>
           </div>
@@ -174,11 +178,11 @@ app.get('/', (c) => {
           <div id="aiBookingContent">
             <div className="ai-chat-header">
               <div className="ai-avatar">
-                <i className="fas fa-robot"></i>
+                <i className="fas fa-brain"></i>
               </div>
               <div className="ai-info">
-                <h3>A-Serve AI Assistant</h3>
-                <p>I'll help you book the perfect service professional</p>
+                <h3><i className="fas fa-magic mr-2"></i>A-Serve AI Assistant</h3>
+                <p><i className="fas fa-handshake mr-1"></i>I'll help you book the perfect service professional</p>
               </div>
             </div>
             <div className="ai-chat-container">
@@ -193,18 +197,26 @@ app.get('/', (c) => {
               <div className="ai-chat-input">
                 <div className="input-container">
                   <input type="text" id="aiChatInput" placeholder="Describe what you need fixed..." />
-                  <button id="aiSendBtn" className="send-btn">
+                  <button id="aiSendBtn" className="send-btn" title="Send message">
                     <i className="fas fa-paper-plane"></i>
                   </button>
                   <button id="aiVoiceBtn" className="voice-btn" title="Voice input">
-                    <i className="fas fa-microphone"></i>
+                    <i className="fas fa-microphone-alt"></i>
                   </button>
                 </div>
                 <div className="ai-suggestions" id="aiSuggestions">
-                  <button onclick="sendAIMessage('My toilet is clogged')">🚽 Toilet clogged</button>
-                  <button onclick="sendAIMessage('Electrical outlet not working')">⚡ Outlet issue</button>
-                  <button onclick="sendAIMessage('AC not cooling')">❄️ AC problems</button>
-                  <button onclick="sendAIMessage('Leaky faucet')">🚰 Leaky faucet</button>
+                  <button onclick="sendAIMessage('My toilet is clogged')">
+                    <i className="fas fa-toilet mr-1"></i> Toilet clogged
+                  </button>
+                  <button onclick="sendAIMessage('Electrical outlet not working')">
+                    <i className="fas fa-plug mr-1"></i> Outlet issue
+                  </button>
+                  <button onclick="sendAIMessage('AC not cooling')">
+                    <i className="fas fa-snowflake mr-1"></i> AC problems
+                  </button>
+                  <button onclick="sendAIMessage('Leaky faucet')">
+                    <i className="fas fa-faucet mr-1"></i> Leaky faucet
+                  </button>
                 </div>
               </div>
             </div>
@@ -222,7 +234,7 @@ app.get('/dashboard', (c) => {
       <div className="dashboard-container">
         <div className="dashboard-header">
           <div className="logo-container">
-            <i className="fas fa-tools"></i>
+            <i className="fas fa-tachometer-alt"></i>
             <h1>A-Serve Dashboard</h1>
           </div>
           <div className="user-menu">
@@ -232,8 +244,12 @@ app.get('/dashboard', (c) => {
               <i className="fas fa-chevron-down"></i>
             </button>
             <div id="userDropdown" className="dropdown-menu">
-              <a href="#" onclick="showProfile()">Profile</a>
-              <a href="#" onclick="logout()">Logout</a>
+              <a href="#" onclick="showProfile()">
+                <i className="fas fa-user-edit mr-2"></i>Profile
+              </a>
+              <a href="#" onclick="logout()">
+                <i className="fas fa-sign-out-alt mr-2"></i>Logout
+              </a>
             </div>
           </div>
         </div>

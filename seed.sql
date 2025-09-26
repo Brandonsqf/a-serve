@@ -3,10 +3,10 @@
 
 -- Insert service categories
 INSERT OR IGNORE INTO service_categories (name, display_name, description, icon, color, sort_order) VALUES 
-  ('plumbing', 'Plumbing', 'Professional plumbing services for residential and commercial properties', 'fa-wrench', '#2563eb', 1),
-  ('electrical', 'Electrical', 'Licensed electrical work and repairs', 'fa-bolt', '#dc2626', 2),
-  ('hvac', 'HVAC', 'Heating, ventilation, and air conditioning services', 'fa-snowflake', '#059669', 3),
-  ('handyman', 'Handyman', 'General home repairs and maintenance', 'fa-hammer', '#7c3aed', 4);
+  ('plumbing', 'Plumbing', 'Professional plumbing services for residential and commercial properties', 'fas fa-faucet', '#1e40af', 1),
+  ('electrical', 'Electrical', 'Licensed electrical work and repairs', 'fas fa-bolt', '#dc2626', 2),
+  ('hvac', 'HVAC', 'Heating, ventilation, and air conditioning services', 'fas fa-snowflake', '#059669', 3),
+  ('handyman', 'Handyman', 'General home repairs and maintenance', 'fas fa-hammer', '#7c3aed', 4);
 
 -- Insert plumbing service items
 INSERT OR IGNORE INTO service_items (category_id, name, display_name, description, diagnostic_fee, price_min, price_max, estimated_duration_minutes, requires_parts) VALUES 

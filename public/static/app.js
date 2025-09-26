@@ -853,13 +853,13 @@ function showLoading(elementId) {
 }
 
 function showError(message) {
-    // Simple alert for now - could be replaced with a toast system
-    alert('Error: ' + message);
+    // Enhanced error display with icon
+    alert('🚨 Error: ' + message);
 }
 
 function showSuccess(message) {
-    // Simple alert for now - could be replaced with a toast system  
-    alert('Success: ' + message);
+    // Enhanced success display with icon
+    alert('✅ Success: ' + message);
 }
 
 // Placeholder functions for features to be implemented

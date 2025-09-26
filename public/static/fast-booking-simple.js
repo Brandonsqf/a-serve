@@ -66,7 +66,7 @@ function createFastBookModal() {
     <div id="fastBookModal" class="modal">
       <div class="modal-content fast-booking-modal">
         <div class="modal-header">
-          <h2><i class="fas fa-bolt text-yellow-500"></i> Fast Booking</h2>
+          <h2><i class="fas fa-rocket text-yellow-500"></i> Fast Booking</h2>
           <span class="close">&times;</span>
         </div>
         
@@ -75,49 +75,69 @@ function createFastBookModal() {
             <div id="progressBar" class="progress-fill" style="width: 33%"></div>
           </div>
           <div class="step-indicators">
-            <span id="step1Indicator" class="step-indicator active">1. Issue</span>
-            <span id="step2Indicator" class="step-indicator">2. Time</span>
-            <span id="step3Indicator" class="step-indicator">3. Confirm</span>
+            <span id="step1Indicator" class="step-indicator active">
+              <i class="fas fa-clipboard-list mr-1"></i>1. Issue
+            </span>
+            <span id="step2Indicator" class="step-indicator">
+              <i class="fas fa-clock mr-1"></i>2. Time
+            </span>
+            <span id="step3Indicator" class="step-indicator">
+              <i class="fas fa-credit-card mr-1"></i>3. Confirm
+            </span>
           </div>
         </div>
 
         <!-- Step 1: Issue -->
         <div id="step1" class="step-content active">
-          <h3>What needs to be fixed?</h3>
+          <h3><i class="fas fa-wrench mr-2 text-blue-600"></i>What needs to be fixed?</h3>
           <textarea id="issueInput" placeholder="Describe your issue (e.g., toilet is clogged, faucet leaking...)" class="w-full p-3 border rounded-lg" rows="3"></textarea>
           
           <div class="mt-4">
-            <label class="block mb-2">ZIP Code:</label>
+            <label class="block mb-2">
+              <i class="fas fa-map-marker-alt mr-1 text-red-500"></i>ZIP Code:
+            </label>
             <input id="zipInput" type="text" placeholder="12345" maxlength="5" class="w-32 p-2 border rounded text-center">
           </div>
           
           <div class="mt-4">
-            <label class="block mb-2">Urgency:</label>
+            <label class="block mb-2">
+              <i class="fas fa-tachometer-alt mr-1 text-orange-500"></i>Urgency:
+            </label>
             <select id="urgencySelect" class="p-2 border rounded">
-              <option value="standard">Standard (within 2 hours)</option>
-              <option value="urgent">Urgent (within 1 hour)</option>
-              <option value="emergency">Emergency (ASAP)</option>
+              <option value="standard"><i class="fas fa-clock"></i> Standard (within 2 hours)</option>
+              <option value="urgent"><i class="fas fa-clock"></i> Urgent (within 1 hour)</option>
+              <option value="emergency"><i class="fas fa-exclamation-triangle"></i> Emergency (ASAP)</option>
             </select>
           </div>
           
           <button id="getQuoteBtn" onclick="handleStep1()" class="btn btn-primary w-full mt-6" disabled>
-            Get Instant Quote & Times
+            <i class="fas fa-search mr-2"></i>Get Instant Quote & Times
           </button>
           
           <div class="quick-examples mt-4">
-            <p class="text-sm text-gray-600 mb-2">Quick examples:</p>
+            <p class="text-sm text-gray-600 mb-2">
+              <i class="fas fa-lightbulb mr-1 text-yellow-500"></i>Quick examples:
+            </p>
             <div class="flex flex-wrap gap-2">
-              <button onclick="fillExample('Toilet clogged and won\\'t flush')" class="example-btn">🚽 Toilet</button>
-              <button onclick="fillExample('Kitchen faucet dripping')" class="example-btn">🔧 Faucet</button>
-              <button onclick="fillExample('Electrical outlet not working')" class="example-btn">⚡ Outlet</button>
-              <button onclick="fillExample('AC not cooling properly')" class="example-btn">❄️ AC</button>
+              <button onclick="fillExample('Toilet clogged and won\\'t flush')" class="example-btn">
+                <i class="fas fa-toilet mr-1"></i>Toilet
+              </button>
+              <button onclick="fillExample('Kitchen faucet dripping')" class="example-btn">
+                <i class="fas fa-faucet mr-1"></i>Faucet
+              </button>
+              <button onclick="fillExample('Electrical outlet not working')" class="example-btn">
+                <i class="fas fa-plug mr-1"></i>Outlet
+              </button>
+              <button onclick="fillExample('AC not cooling properly')" class="example-btn">
+                <i class="fas fa-snowflake mr-1"></i>AC
+              </button>
             </div>
           </div>
         </div>
 
         <!-- Step 2: Time Selection -->
         <div id="step2" class="step-content">
-          <h3>Choose your time</h3>
+          <h3><i class="fas fa-calendar-alt mr-2 text-green-600"></i>Choose your time</h3>
           <div id="quoteDisplay" class="quote-card mb-4"></div>
           <div id="slotsContainer" class="slots-grid"></div>
           
@@ -133,7 +153,7 @@ function createFastBookModal() {
 
         <!-- Step 3: Payment -->
         <div id="step3" class="step-content">
-          <h3>Confirm booking & payment</h3>
+          <h3><i class="fas fa-shield-alt mr-2 text-blue-600"></i>Confirm booking & payment</h3>
           
           <div class="booking-summary mb-4">
             <div id="finalSummary"></div>
@@ -151,7 +171,9 @@ function createFastBookModal() {
           </div>
           
           <div class="address-form mb-4">
-            <h4 class="font-semibold mb-2">Service Address</h4>
+            <h4 class="font-semibold mb-2">
+              <i class="fas fa-home mr-1 text-blue-500"></i>Service Address
+            </h4>
             <input id="address" type="text" placeholder="Street Address" class="form-input mb-3">
             <div class="grid grid-cols-3 gap-3">
               <input id="city" type="text" placeholder="City" class="form-input">
@@ -173,8 +195,13 @@ function createFastBookModal() {
         <!-- Loading -->
         <div id="loadingState" class="loading-overlay hidden">
           <div class="text-center">
-            <i class="fas fa-spinner fa-spin text-4xl text-blue-500 mb-4"></i>
-            <p id="loadingText">Processing...</p>
+            <div class="relative">
+              <i class="fas fa-cog fa-spin text-4xl text-blue-500 mb-4"></i>
+              <i class="fas fa-bolt absolute top-0 left-1/2 transform -translate-x-1/2 text-yellow-500 text-lg animate-pulse"></i>
+            </div>
+            <p id="loadingText" class="font-semibold text-gray-700">
+              <i class="fas fa-clock mr-2 text-orange-500"></i>Processing...
+            </p>
           </div>
         </div>
       </div>
@@ -297,18 +324,20 @@ function displayQuoteAndSlots() {
     const quote = fastBookingData.quote;
     quoteDisplay.innerHTML = \`
       <div class="bg-blue-50 p-4 rounded-lg border">
-        <h4 class="font-semibold mb-2">Service Quote</h4>
+        <h4 class="font-semibold mb-2">
+          <i class="fas fa-calculator mr-2 text-blue-600"></i>Service Quote
+        </h4>
         <div class="space-y-2 text-sm">
           <div class="flex justify-between">
-            <span>Diagnostic Fee:</span>
-            <span class="font-semibold">$\${quote.diagnostic_fee}</span>
+            <span><i class="fas fa-search mr-1 text-gray-500"></i>Diagnostic Fee:</span>
+            <span class="font-semibold text-green-600">$\${quote.diagnostic_fee}</span>
           </div>
           <div class="flex justify-between">
-            <span>Service Range:</span>
+            <span><i class="fas fa-wrench mr-1 text-gray-500"></i>Service Range:</span>
             <span class="font-semibold">\${quote.service_range}</span>
           </div>
           <div class="flex justify-between border-t pt-2">
-            <span>Total Estimate:</span>
+            <span><i class="fas fa-dollar-sign mr-1 text-green-500"></i>Total Estimate:</span>
             <span class="font-bold text-blue-600">\${quote.total_range}</span>
           </div>
         </div>
@@ -322,10 +351,18 @@ function displayQuoteAndSlots() {
     const slotsHTML = fastBookingData.availability.map(slot => \`
       <div class="slot-card cursor-pointer p-3 border rounded-lg hover:border-blue-500 transition-colors" 
            data-slot="\${slot.slot_id}" onclick="selectSlot('\${slot.slot_id}')">
-        <div class="font-semibold">\${slot.time}</div>
-        <div class="text-sm text-gray-600">\${slot.pro_count} pros available</div>
-        <div class="text-sm text-gray-600">ETA: \${slot.eta_minutes} min</div>
-        <div class="text-sm text-green-600 font-medium">\${slot.estimated_cost}</div>
+        <div class="font-semibold text-gray-800">
+          <i class="far fa-clock mr-2 text-blue-500"></i>\${slot.time}
+        </div>
+        <div class="text-sm text-gray-600">
+          <i class="fas fa-users mr-1 text-green-500"></i>\${slot.pro_count} pros available
+        </div>
+        <div class="text-sm text-gray-600">
+          <i class="fas fa-route mr-1 text-orange-500"></i>ETA: \${slot.eta_minutes} min
+        </div>
+        <div class="text-sm text-green-600 font-medium">
+          <i class="fas fa-tag mr-1"></i>\${slot.estimated_cost}
+        </div>
       </div>
     \`).join('');
     
@@ -608,17 +645,28 @@ function showSuccess(bookingData, totalTime) {
   const modalContent = document.querySelector('.fast-booking-modal .modal-content');
   modalContent.innerHTML = \`
     <div class="text-center p-8">
-      <div class="text-6xl text-green-500 mb-4">
+      <div class="text-6xl text-green-500 mb-4 animate-bounce">
         <i class="fas fa-check-circle"></i>
       </div>
-      <h2 class="text-2xl font-bold mb-2">Booking Confirmed!</h2>
-      <p class="text-gray-600 mb-6">Your pro will be dispatched within \${bookingData.dispatch_eta}</p>
+      <h2 class="text-2xl font-bold mb-2">
+        <i class="fas fa-star mr-2 text-yellow-500"></i>Booking Confirmed!
+      </h2>
+      <p class="text-gray-600 mb-6">
+        <i class="fas fa-truck mr-1 text-blue-500"></i>Your pro will be dispatched within \${bookingData.dispatch_eta}
+      </p>
       
       <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
         <div class="text-sm space-y-2">
-          <div><strong>Booking ID:</strong> #\${bookingData.booking_id}</div>
-          <div><strong>⚡ Total Time:</strong> \${(totalTime / 1000).toFixed(1)} seconds</div>
+          <div>
+            <i class="fas fa-hashtag mr-1 text-blue-500"></i>
+            <strong>Booking ID:</strong> #\${bookingData.booking_id}
+          </div>
+          <div>
+            <i class="fas fa-stopwatch mr-1 text-orange-500"></i>
+            <strong>Total Time:</strong> \${(totalTime / 1000).toFixed(1)} seconds
+          </div>
           <div class="text-xs text-green-600 mt-2">
+            <i class="fas \${totalTime < 1500 ? 'fa-trophy' : 'fa-target'} mr-1"></i>
             \${totalTime < 1500 ? '🎯 Beat 1.5s target!' : 'Target: <1.5s for full flow'}
           </div>
         </div>
@@ -626,12 +674,13 @@ function showSuccess(bookingData, totalTime) {
       
       <div class="space-y-3">
         <button onclick="closeModal(document.getElementById('fastBookModal'))" class="btn btn-primary w-full">
-          Close
+          <i class="fas fa-times mr-2"></i>Close
         </button>
         <button onclick="viewAnalytics()" class="btn btn-secondary w-full">
-          <i class="fas fa-chart-line"></i> View Performance Analytics
+          <i class="fas fa-chart-line mr-2"></i> View Performance Analytics
         </button>
         <p class="text-sm text-gray-500">
+          <i class="fas fa-phone mr-1 text-green-500"></i>
           Need help? Call \${bookingData.support_phone}
         </p>
       </div>
