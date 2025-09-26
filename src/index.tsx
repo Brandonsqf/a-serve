@@ -99,10 +99,6 @@ app.get('/', (c) => {
             <i className="fas fa-star text-yellow-300 mx-1"></i>Trusted
           </p>
           <div className="cta-buttons">
-            <button id="fastBookBtn" className="btn btn-primary fast-booking-btn" onclick="showFastBookModal()">
-              <i className="fas fa-rocket"></i>
-              Fast Book (3 Steps, &lt;1.5s)
-            </button>
             <button className="btn btn-primary ai-booking-btn" onclick="showAIBooking()">
               <i className="fas fa-brain"></i>
               Book with AI Assistant
@@ -285,6 +281,178 @@ app.get('/dashboard', (c) => {
       </div>
     </div>
   );
+});
+
+// Test page for AI booking
+app.get('/test-ai', (c) => {
+  return c.html(`
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>AI Booking Test</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+        <style>
+            .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 8px; }
+            .success { background: #d4edda; border-color: #c3e6cb; }
+            .error { background: #f8d7da; border-color: #f5c6cb; }
+            .info { background: #d1ecf1; border-color: #bee5eb; }
+        </style>
+    </head>
+    <body class="bg-gray-100 p-8">
+        <div class="max-w-4xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">AI Booking Test Page</h1>
+            
+            <div class="test-section info">
+                <h2 class="text-xl mb-3">🧪 AI Booking Function Tests</h2>
+                <button id="testBtn1" class="bg-blue-500 text-white px-4 py-2 rounded mr-2">Test Direct Function Call</button>
+                <button id="testBtn2" class="bg-green-500 text-white px-4 py-2 rounded mr-2">Test Window Function</button>
+                <button id="testBtn3" class="bg-purple-500 text-white px-4 py-2 rounded">Test AI API</button>
+                <div id="testResults" class="mt-4"></div>
+            </div>
+            
+            <div class="test-section">
+                <h2 class="text-xl mb-3">📱 AI Booking Button (Replica)</h2>
+                <button class="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold" onclick="showAIBooking()">
+                    <i class="fas fa-brain mr-2"></i>Book with AI Assistant
+                </button>
+            </div>
+            
+            <div class="test-section">
+                <h2 class="text-xl mb-3">🔗 Go to Main Site</h2>
+                <a href="/" class="bg-gray-600 text-white px-4 py-2 rounded">← Back to Homepage</a>
+            </div>
+        </div>
+
+        <!-- AI Booking Modal -->
+        <div id="aiBookingModal" class="modal">
+            <div class="modal-content ai-booking-modal">
+                <span class="close">&times;</span>
+                <div id="aiBookingContent">
+                    <div class="ai-chat-header">
+                        <div class="ai-avatar">
+                            <i class="fas fa-brain"></i>
+                        </div>
+                        <div class="ai-info">
+                            <h3><i class="fas fa-magic mr-2"></i>A-Serve AI Assistant</h3>
+                            <p><i class="fas fa-handshake mr-1"></i>I'll help you book the perfect service professional</p>
+                        </div>
+                    </div>
+                    <div class="ai-chat-container">
+                        <div id="aiChatMessages" class="ai-chat-messages">
+                            <div class="ai-message">
+                                <div class="ai-avatar-small">🤖</div>
+                                <div class="message-content">
+                                    Hi! I'm here to help you book a home repair service. What do you need fixed today?
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ai-chat-input">
+                            <div class="input-container">
+                                <input type="text" id="aiChatInput" placeholder="Describe what you need fixed..." />
+                                <button id="aiSendBtn" class="send-btn" title="Send message">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                                <button id="aiVoiceBtn" class="voice-btn" title="Voice input">
+                                    <i class="fas fa-microphone-alt"></i>
+                                </button>
+                            </div>
+                            <div class="ai-suggestions" id="aiSuggestions">
+                                <button onclick="sendAIMessage('My toilet is clogged')"><i class="fas fa-toilet mr-1"></i> Toilet clogged</button>
+                                <button onclick="sendAIMessage('Electrical outlet not working')"><i class="fas fa-plug mr-1"></i> Outlet issue</button>
+                                <button onclick="sendAIMessage('AC not cooling')"><i class="fas fa-snowflake mr-1"></i> AC problems</button>
+                                <button onclick="sendAIMessage('Leaky faucet')"><i class="fas fa-faucet mr-1"></i> Leaky faucet</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <link href="/static/style.css" rel="stylesheet">
+        <script src="/static/app.js"></script>
+        <script>
+            function addResult(message, type = 'info') {
+                const results = document.getElementById('testResults');
+                const div = document.createElement('div');
+                div.className = 'p-2 mt-2 rounded ' + (type === 'success' ? 'bg-green-100 text-green-800' : 
+                                                      type === 'error' ? 'bg-red-100 text-red-800' : 
+                                                      'bg-blue-100 text-blue-800');
+                div.textContent = message;
+                results.appendChild(div);
+            }
+
+            document.getElementById('testBtn1').addEventListener('click', function() {
+                try {
+                    if (typeof showAIBooking === 'function') {
+                        addResult('✅ showAIBooking function exists', 'success');
+                        showAIBooking();
+                        addResult('✅ showAIBooking function called successfully', 'success');
+                    } else {
+                        addResult('❌ showAIBooking function not found', 'error');
+                    }
+                } catch (error) {
+                    addResult('❌ Error calling showAIBooking: ' + error.message, 'error');
+                }
+            });
+
+            document.getElementById('testBtn2').addEventListener('click', function() {
+                try {
+                    if (typeof window.showAIBooking === 'function') {
+                        addResult('✅ window.showAIBooking exists', 'success');
+                        window.showAIBooking();
+                        addResult('✅ window.showAIBooking called successfully', 'success');
+                    } else {
+                        addResult('❌ window.showAIBooking not found', 'error');
+                    }
+                } catch (error) {
+                    addResult('❌ Error calling window.showAIBooking: ' + error.message, 'error');
+                }
+            });
+
+            document.getElementById('testBtn3').addEventListener('click', async function() {
+                try {
+                    addResult('🔄 Testing AI API...', 'info');
+                    const response = await fetch('/api/ai-booking/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: 'test AI system' })
+                    });
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        addResult('✅ AI API working: ' + data.data.message.content.substring(0, 50) + '...', 'success');
+                    } else {
+                        addResult('❌ AI API failed: ' + (data.error || 'Unknown error'), 'error');
+                    }
+                } catch (error) {
+                    addResult('❌ AI API error: ' + error.message, 'error');
+                }
+            });
+            
+            // Auto-test on page load
+            setTimeout(() => {
+                addResult('🚀 Page loaded, checking functions...', 'info');
+                
+                if (typeof showAIBooking === 'function') {
+                    addResult('✅ showAIBooking function is available', 'success');
+                } else {
+                    addResult('❌ showAIBooking function not found', 'error');
+                }
+                
+                const modal = document.getElementById('aiBookingModal');
+                if (modal) {
+                    addResult('✅ AI Booking modal exists in DOM', 'success');
+                } else {
+                    addResult('❌ AI Booking modal not found in DOM', 'error');
+                }
+            }, 1000);
+        </script>
+    </body>
+    </html>
+  `);
 });
 
 // Pro dashboard

@@ -117,8 +117,8 @@ export class FastPricingService {
         surge_zones: this.getDefaultSurgeZones(),
         urgency_multipliers: {
           standard: 1.0,
-          urgent: 1.25,
-          emergency: 1.5
+          urgent: 1.35,
+          emergency: 1.75
         }
       };
 

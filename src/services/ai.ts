@@ -38,55 +38,58 @@ Return JSON only. If information is unclear, set confidence lower.
           { role: "system", content: systemPrompt },
           { role: "user", content: userMessage }
         ],
-        functions: [
+        tools: [
           {
-            name: "extract_booking_intent",
-            description: "Extract booking information from user message",
-            parameters: {
-              type: "object",
-              properties: {
-                trade: {
-                  type: "string",
-                  enum: ["plumbing", "electrical", "hvac", "handyman"],
-                  description: "Type of trade service needed"
+            type: "function",
+            function: {
+              name: "extract_booking_intent",
+              description: "Extract booking information from user message",
+              parameters: {
+                type: "object",
+                properties: {
+                  trade: {
+                    type: "string",
+                    enum: ["plumbing", "electrical", "hvac", "handyman"],
+                    description: "Type of trade service needed"
+                  },
+                  service_type: {
+                    type: "string",
+                    description: "Specific service or problem description"
+                  },
+                  urgency: {
+                    type: "string",
+                    enum: ["standard", "urgent", "emergency"],
+                    description: "How urgent the service is needed"
+                  },
+                  zip_code: {
+                    type: "string",
+                    description: "ZIP code for service location"
+                  },
+                  preferred_time: {
+                    type: "string",
+                    description: "When the customer wants service"
+                  },
+                  notes: {
+                    type: "string",
+                    description: "Additional details or context"
+                  },
+                  confidence: {
+                    type: "number",
+                    description: "Confidence score 0-1 for extraction accuracy"
+                  }
                 },
-                service_type: {
-                  type: "string",
-                  description: "Specific service or problem description"
-                },
-                urgency: {
-                  type: "string",
-                  enum: ["standard", "urgent", "emergency"],
-                  description: "How urgent the service is needed"
-                },
-                zip_code: {
-                  type: "string",
-                  description: "ZIP code for service location"
-                },
-                preferred_time: {
-                  type: "string",
-                  description: "When the customer wants service"
-                },
-                notes: {
-                  type: "string",
-                  description: "Additional details or context"
-                },
-                confidence: {
-                  type: "number",
-                  description: "Confidence score 0-1 for extraction accuracy"
-                }
-              },
-              required: ["confidence"]
+                required: ["confidence"]
+              }
             }
           }
         ],
-        function_call: { name: "extract_booking_intent" },
+        tool_choice: { type: "function", function: { name: "extract_booking_intent" } },
         temperature: 0.3
       });
 
-      const functionCall = completion.choices[0]?.message?.function_call;
-      if (functionCall && functionCall.name === 'extract_booking_intent') {
-        const result = JSON.parse(functionCall.arguments);
+      const toolCall = completion.choices[0]?.message?.tool_calls?.[0];
+      if (toolCall && toolCall.function?.name === 'extract_booking_intent') {
+        const result = JSON.parse(toolCall.function.arguments);
         return result as AIBookingIntent;
       }
 
@@ -98,10 +101,45 @@ Return JSON only. If information is unclear, set confidence lower.
 
     } catch (error) {
       console.error('AI intent extraction error:', error);
-      return {
-        confidence: 0,
+      
+      // Provide intelligent fallback based on keywords
+      const message = userMessage.toLowerCase();
+      let fallbackIntent: AIBookingIntent = {
+        confidence: 0.6,
         notes: userMessage
       };
+      
+      // Detect service type from keywords
+      if (message.includes('toilet') || message.includes('clog') || message.includes('plumb') || message.includes('leak') || message.includes('pipe') || message.includes('faucet') || message.includes('drain')) {
+        fallbackIntent.trade = 'plumbing';
+        fallbackIntent.service_type = 'toilet repair';
+        if (message.includes('toilet')) fallbackIntent.service_type = 'toilet repair';
+        else if (message.includes('leak') || message.includes('faucet')) fallbackIntent.service_type = 'faucet repair';
+        else if (message.includes('drain') || message.includes('clog')) fallbackIntent.service_type = 'drain cleaning';
+      } else if (message.includes('electric') || message.includes('outlet') || message.includes('power') || message.includes('light') || message.includes('circuit') || message.includes('breaker')) {
+        fallbackIntent.trade = 'electrical';
+        fallbackIntent.service_type = 'outlet repair';
+        if (message.includes('light')) fallbackIntent.service_type = 'light fixture';
+        else if (message.includes('outlet')) fallbackIntent.service_type = 'outlet repair';
+      } else if (message.includes('hvac') || message.includes('air') || message.includes('heat') || message.includes('ac') || message.includes('cool') || message.includes('thermostat')) {
+        fallbackIntent.trade = 'hvac';
+        fallbackIntent.service_type = 'AC repair';
+        if (message.includes('heat')) fallbackIntent.service_type = 'heating repair';
+      } else if (message.includes('door') || message.includes('window') || message.includes('drywall') || message.includes('paint') || message.includes('cabinet')) {
+        fallbackIntent.trade = 'handyman';
+        fallbackIntent.service_type = 'general repair';
+      }
+      
+      // Detect urgency
+      if (message.includes('emergency') || message.includes('urgent') || message.includes('asap') || message.includes('immediately') || message.includes('overflow')) {
+        fallbackIntent.urgency = 'urgent';
+      } else if (message.includes('today') || message.includes('now')) {
+        fallbackIntent.urgency = 'urgent';
+      } else {
+        fallbackIntent.urgency = 'standard';
+      }
+      
+      return fallbackIntent;
     }
   }
 
@@ -176,7 +214,19 @@ Response should be conversational and under 100 words.
 
     } catch (error) {
       console.error('AI response generation error:', error);
-      return "I apologize, but I'm having trouble processing your request. Please try again or call our support line.";
+      
+      // Provide intelligent fallback responses based on context
+      if (context.step === 'intent' && intent.trade) {
+        return `I understand you need ${intent.trade} service${intent.service_type ? ` for ${intent.service_type}` : ''}. Could you please provide your address or ZIP code so I can find qualified professionals in your area?`;
+      } else if (context.step === 'address') {
+        return `Thank you for the details. What's your preferred date and time for this service? I can check availability for you.`;
+      } else if (context.step === 'scheduling' && context.availabilitySlots) {
+        return `I found available professionals in your area. Would you like to schedule for today, tomorrow, or later this week?`;
+      } else if (context.step === 'confirmation') {
+        return `Perfect! I'll help you complete your booking. The diagnostic fee will be charged upfront, and you'll pay for any additional service after the work is completed. Shall we proceed?`;
+      } else {
+        return `I'm here to help you book a home repair service. What type of issue do you need fixed? For example: plumbing, electrical, HVAC, or general handyman work.`;
+      }
     }
   }
 

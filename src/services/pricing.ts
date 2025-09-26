@@ -116,21 +116,21 @@ export class PricingService {
   private getUrgencyMultiplier(urgency: string): number {
     switch (urgency) {
       case 'emergency':
-        return 1.5;
+        return 1.75; // 75% surcharge for emergency calls
       case 'urgent':
-        return 1.25;
+        return 1.35; // 35% surcharge for urgent calls
       default:
         return 1.0;
     }
   }
 
   async calculatePlatformFee(serviceTotal: number, proTier: 'bronze' | 'silver' | 'gold' = 'bronze'): Promise<number> {
-    const baseFeeRate = 0.125; // 12.5% base rate
+    const baseFeeRate = 0.085; // 8.5% base rate - more competitive than 12.5%
     
     const tierMultipliers = {
       bronze: 1.0,    // Full fee
-      silver: 0.9,    // 10% discount
-      gold: 0.8       // 20% discount
+      silver: 0.88,   // 12% discount (7.5% effective)
+      gold: 0.76      // 24% discount (6.5% effective)
     };
 
     const adjustedRate = baseFeeRate * tierMultipliers[proTier];
@@ -138,7 +138,7 @@ export class PricingService {
   }
 
   async calculateWarrantyFee(serviceTotal: number): Promise<number> {
-    const warrantyRate = 0.01; // 1% warranty fund
+    const warrantyRate = 0.015; // 1.5% warranty fund - better coverage
     return Math.round(serviceTotal * warrantyRate);
   }
 
@@ -152,11 +152,11 @@ export class PricingService {
     let surgeMultiplier = 1.0;
 
     if (isAfterHours) {
-      surgeMultiplier += 0.25; // 25% after-hours surcharge
+      surgeMultiplier += 0.35; // 35% after-hours surcharge
     }
 
     if (isWeekend) {
-      surgeMultiplier += 0.15; // 15% weekend surcharge
+      surgeMultiplier += 0.20; // 20% weekend surcharge
     }
 
     return surgeMultiplier;

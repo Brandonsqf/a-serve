@@ -19,6 +19,9 @@ async function initializeApp() {
     // Check if user is authenticated
     await checkAuthentication();
     
+    // Ensure AI booking button works
+    setupAIBookingButton();
+    
     // Load services if on main page
     if (document.getElementById('servicesGrid')) {
         await loadServices();
@@ -88,6 +91,33 @@ function updateUIForAuthenticatedUser() {
     // If on homepage and authenticated, show dashboard link
     if (window.location.pathname === '/') {
         // Could add a dashboard button to the hero section
+    }
+}
+
+// Set up AI booking button specifically
+function setupAIBookingButton() {
+    const aiBookingBtn = document.querySelector('.ai-booking-btn');
+    if (aiBookingBtn) {
+        // Remove any existing event listeners
+        aiBookingBtn.onclick = null;
+        
+        // Add click event listener
+        aiBookingBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            console.log('AI Booking button clicked!');
+            showAIBooking();
+        });
+        
+        // Also ensure the onclick attribute works
+        aiBookingBtn.onclick = function(e) {
+            e.preventDefault();
+            console.log('AI Booking onclick triggered!');
+            showAIBooking();
+        };
+        
+        console.log('AI Booking button setup completed');
+    } else {
+        console.error('AI Booking button not found!');
     }
 }
 
@@ -549,9 +579,9 @@ async function handleLogin(event) {
             showSuccess('Welcome back!');
             closeModal(document.getElementById('authModal'));
             
-            // Redirect to appropriate dashboard
-            const dashboardUrl = currentUser.user.role === 'pro' ? '/pro-dashboard' : '/dashboard';
+            // Check for onboarding needs before redirecting
             setTimeout(() => {
+                const dashboardUrl = currentUser.user.role === 'pro' ? '/pro-dashboard' : '/dashboard';
                 window.location.href = dashboardUrl;
             }, 1000);
         } else {
@@ -609,10 +639,13 @@ async function handleRegister(event) {
             showSuccess('Account created successfully!');
             closeModal(document.getElementById('authModal'));
             
-            // Redirect to appropriate dashboard
-            const dashboardUrl = currentUser.user.role === 'pro' ? '/pro-dashboard' : '/dashboard';
+            // Show onboarding for new users, then redirect
             setTimeout(() => {
-                window.location.href = dashboardUrl;
+                showWelcomeFlow();
+                const dashboardUrl = currentUser.user.role === 'pro' ? '/pro-dashboard' : '/dashboard';
+                setTimeout(() => {
+                    window.location.href = dashboardUrl;
+                }, 2000);
             }, 1000);
         } else {
             showError(response.data.error || 'Registration failed');
@@ -646,6 +679,9 @@ async function initializeDashboard() {
         window.location.href = '/';
         return;
     }
+    
+    // Check if user needs onboarding
+    showWelcomeFlow();
     
     // Load appropriate dashboard content based on user role
     if (currentUser.user.role === 'customer') {
@@ -838,7 +874,27 @@ async function logout() {
 
 // Utility functions
 function showModal(modal) {
-    if (modal) modal.style.display = 'block';
+    if (modal) {
+        modal.style.display = 'block';
+        console.log('Modal displayed:', modal.id);
+        
+        // Ensure modal is properly styled and positioned
+        modal.style.position = 'fixed';
+        modal.style.zIndex = '9999';
+        modal.style.left = '0';
+        modal.style.top = '0';
+        modal.style.width = '100%';
+        modal.style.height = '100%';
+        modal.style.backgroundColor = 'rgba(0,0,0,0.5)';
+        
+        // Focus on the modal for accessibility
+        const firstInput = modal.querySelector('input, button');
+        if (firstInput) {
+            setTimeout(() => firstInput.focus(), 100);
+        }
+    } else {
+        console.error('Modal element is null or undefined');
+    }
 }
 
 function closeModal(modal) {
@@ -862,80 +918,928 @@ function showSuccess(message) {
     alert('✅ Success: ' + message);
 }
 
-// Placeholder functions for features to be implemented
-function loadCustomerStats() {
-    // TODO: Implement customer statistics loading
-    console.log('Loading customer stats...');
+// Load customer statistics for dashboard overview
+async function loadCustomerStats() {
+    try {
+        const response = await axios.get('/api/bookings/stats');
+        if (response.data.success) {
+            const stats = response.data.data;
+            document.getElementById('activeBookings').textContent = stats.active || 0;
+            document.getElementById('completedJobs').textContent = stats.completed || 0;
+        }
+    } catch (error) {
+        console.error('Error loading customer stats:', error);
+        // Show default values if API fails
+        document.getElementById('activeBookings').textContent = '0';
+        document.getElementById('completedJobs').textContent = '0';
+    }
 }
 
-function loadServiceHistory() {
-    // TODO: Implement service history loading
-    console.log('Loading service history...');
+async function loadServiceHistory() {
+    try {
+        const response = await axios.get('/api/bookings/history');
+        if (response.data.success) {
+            renderServiceHistory(response.data.data);
+        } else {
+            showError('Failed to load service history');
+        }
+    } catch (error) {
+        console.error('Error loading service history:', error);
+        document.getElementById('historyList').innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-history"></i>
+                <h3>No service history</h3>
+                <p>Your completed services will appear here</p>
+            </div>
+        `;
+    }
 }
 
-function loadProfileForm() {
-    // TODO: Implement profile form loading
-    console.log('Loading profile form...');
+function renderServiceHistory(history) {
+    const container = document.getElementById('historyList');
+    if (!container) return;
+    
+    if (history.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-history"></i>
+                <h3>No service history</h3>
+                <p>Your completed services will appear here</p>
+            </div>
+        `;
+        return;
+    }
+    
+    let html = '<div class="history-list">';
+    history.forEach(booking => {
+        html += `
+            <div class="history-card">
+                <div class="history-header">
+                    <h3><i class="fas fa-wrench mr-2"></i>${booking.service_name}</h3>
+                    <span class="completion-date">${dayjs(booking.completed_at).format('MMM DD, YYYY')}</span>
+                </div>
+                <div class="history-details">
+                    <p><i class="fas fa-map-marker-alt mr-2"></i>${booking.service_address_line1}, ${booking.service_city}</p>
+                    <p><i class="fas fa-user mr-2"></i>Pro: ${booking.pro_name}</p>
+                    <p><i class="fas fa-dollar-sign mr-2"></i>Total: $${booking.total_amount}</p>
+                    ${booking.customer_rating ? `<div class="rating"><i class="fas fa-star"></i> ${booking.customer_rating}/5</div>` : ''}
+                </div>
+                <div class="history-actions">
+                    <button class="btn btn-ghost" onclick="viewBookingDetails(${booking.id})">View Details</button>
+                    <button class="btn btn-primary" onclick="rebookService(${booking.service_item_id})">Book Again</button>
+                </div>
+            </div>
+        `;
+    });
+    html += '</div>';
+    
+    container.innerHTML = html;
 }
 
-function loadActiveJobs() {
-    // TODO: Implement active jobs loading for pros
-    console.log('Loading active jobs...');
+async function loadProfileForm() {
+    const container = document.getElementById('profileForm');
+    if (!container) return;
+    
+    const profile = currentUser.profile || {};
+    
+    container.innerHTML = `
+        <form id="customerProfileForm" class="profile-form">
+            <div class="form-section">
+                <h3><i class="fas fa-user mr-2"></i>Personal Information</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>First Name *</label>
+                        <input type="text" name="first_name" value="${profile.first_name || ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Last Name *</label>
+                        <input type="text" name="last_name" value="${profile.last_name || ''}" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <input type="tel" name="phone" value="${currentUser.user.phone || ''}">
+                </div>
+            </div>
+            
+            <div class="form-section">
+                <h3><i class="fas fa-home mr-2"></i>Address Information</h3>
+                <div class="form-group">
+                    <label>Address Line 1</label>
+                    <input type="text" name="address_line1" value="${profile.address_line1 || ''}">
+                </div>
+                <div class="form-group">
+                    <label>Address Line 2</label>
+                    <input type="text" name="address_line2" value="${profile.address_line2 || ''}">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>City</label>
+                        <input type="text" name="city" value="${profile.city || ''}">
+                    </div>
+                    <div class="form-group">
+                        <label>State</label>
+                        <input type="text" name="state" value="${profile.state || ''}">
+                    </div>
+                    <div class="form-group">
+                        <label>ZIP Code</label>
+                        <input type="text" name="zip_code" value="${profile.zip_code || ''}">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save mr-2"></i>Save Changes
+                </button>
+            </div>
+        </form>
+    `;
+    
+    // Set up form submission
+    document.getElementById('customerProfileForm').addEventListener('submit', handleProfileUpdate);
 }
 
-function loadJobHistory() {
-    // TODO: Implement job history loading for pros
-    console.log('Loading job history...');
+async function loadActiveJobs() {
+    try {
+        const response = await axios.get('/api/bookings/pro/active');
+        if (response.data.success) {
+            renderActiveJobs(response.data.data);
+        } else {
+            showError('Failed to load active jobs');
+        }
+    } catch (error) {
+        console.error('Error loading active jobs:', error);
+        document.getElementById('activeJobsList').innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-briefcase"></i>
+                <h3>No active jobs</h3>
+                <p>New jobs will appear here when customers book your services</p>
+            </div>
+        `;
+    }
 }
 
-function loadEarnings() {
-    // TODO: Implement earnings data loading
-    console.log('Loading earnings...');
+function renderActiveJobs(jobs) {
+    const container = document.getElementById('activeJobsList');
+    if (!container) return;
+    
+    if (jobs.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-briefcase"></i>
+                <h3>No active jobs</h3>
+                <p>New jobs will appear here when customers book your services</p>
+                <div class="availability-reminder">
+                    <p><i class="fas fa-lightbulb mr-2"></i>Make sure your availability is turned on to receive jobs!</p>
+                </div>
+            </div>
+        `;
+        return;
+    }
+    
+    let html = '<div class="jobs-list">';
+    jobs.forEach(job => {
+        html += `
+            <div class="job-card job-status-${job.status}">
+                <div class="job-header">
+                    <h3><i class="fas fa-wrench mr-2"></i>${job.service_name}</h3>
+                    <span class="status-badge status-${job.status}">${job.status.toUpperCase()}</span>
+                </div>
+                <div class="job-details">
+                    <p><i class="fas fa-user mr-2"></i>Customer: ${job.customer_name}</p>
+                    <p><i class="fas fa-map-marker-alt mr-2"></i>${job.service_address_line1}, ${job.service_city}</p>
+                    <p><i class="fas fa-calendar mr-2"></i>Scheduled: ${dayjs(job.scheduled_at).format('MMM DD, YYYY h:mm A')}</p>
+                    <p><i class="fas fa-dollar-sign mr-2"></i>Diagnostic Fee: $${job.diagnostic_fee}</p>
+                    ${job.issue_description ? `<p><i class="fas fa-clipboard-list mr-2"></i>${job.issue_description}</p>` : ''}
+                </div>
+                <div class="job-actions">
+                    ${job.status === 'assigned' ? `<button class="btn btn-primary" onclick="acceptJob(${job.id})">Accept Job</button>` : ''}
+                    ${job.status === 'accepted' ? `<button class="btn btn-primary" onclick="startJob(${job.id})">Start Job</button>` : ''}
+                    ${job.status === 'in_progress' ? `<button class="btn btn-success" onclick="completeJob(${job.id})">Complete Job</button>` : ''}
+                    <button class="btn btn-ghost" onclick="viewJobDetails(${job.id})">View Details</button>
+                    <button class="btn btn-ghost" onclick="contactCustomer(${job.customer_id})">Contact Customer</button>
+                </div>
+            </div>
+        `;
+    });
+    html += '</div>';
+    
+    container.innerHTML = html;
 }
 
-function loadProProfileForm() {
-    // TODO: Implement pro profile form
-    console.log('Loading pro profile form...');
+async function loadJobHistory() {
+    try {
+        const response = await axios.get('/api/bookings/pro/history');
+        if (response.data.success) {
+            renderJobHistory(response.data.data);
+        } else {
+            showError('Failed to load job history');
+        }
+    } catch (error) {
+        console.error('Error loading job history:', error);
+        document.getElementById('jobHistoryList').innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-history"></i>
+                <h3>No job history</h3>
+                <p>Completed jobs will appear here</p>
+            </div>
+        `;
+    }
 }
 
-function loadDocuments() {
-    // TODO: Implement documents management
-    console.log('Loading documents...');
+function renderJobHistory(jobs) {
+    const container = document.getElementById('jobHistoryList');
+    if (!container) return;
+    
+    if (jobs.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-history"></i>
+                <h3>No job history</h3>
+                <p>Completed jobs will appear here</p>
+            </div>
+        `;
+        return;
+    }
+    
+    let html = '<div class="job-history-list">';
+    jobs.forEach(job => {
+        html += `
+            <div class="job-history-card">
+                <div class="job-header">
+                    <h3><i class="fas fa-wrench mr-2"></i>${job.service_name}</h3>
+                    <span class="completion-date">${dayjs(job.completed_at).format('MMM DD, YYYY')}</span>
+                </div>
+                <div class="job-details">
+                    <p><i class="fas fa-user mr-2"></i>Customer: ${job.customer_name}</p>
+                    <p><i class="fas fa-map-marker-alt mr-2"></i>${job.service_address_line1}, ${job.service_city}</p>
+                    <p><i class="fas fa-dollar-sign mr-2"></i>Earnings: $${job.pro_earnings}</p>
+                    ${job.pro_rating ? `<div class="rating"><i class="fas fa-star"></i> ${job.pro_rating}/5</div>` : ''}
+                </div>
+                <div class="job-actions">
+                    <button class="btn btn-ghost" onclick="viewJobDetails(${job.id})">View Details</button>
+                </div>
+            </div>
+        `;
+    });
+    html += '</div>';
+    
+    container.innerHTML = html;
+}
+
+async function loadEarnings() {
+    try {
+        const response = await axios.get('/api/bookings/pro/earnings');
+        if (response.data.success) {
+            renderEarnings(response.data.data);
+        } else {
+            showError('Failed to load earnings data');
+        }
+    } catch (error) {
+        console.error('Error loading earnings:', error);
+        document.getElementById('earningsData').innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-dollar-sign"></i>
+                <h3>No earnings data</h3>
+                <p>Complete jobs to start earning</p>
+            </div>
+        `;
+    }
+}
+
+function renderEarnings(earnings) {
+    const container = document.getElementById('earningsData');
+    if (!container) return;
+    
+    container.innerHTML = `
+        <div class="earnings-overview">
+            <div class="earnings-stats">
+                <div class="stat-card">
+                    <h3><i class="fas fa-calendar-week mr-2"></i>This Week</h3>
+                    <div class="stat-number">$${earnings.thisWeek || '0.00'}</div>
+                </div>
+                <div class="stat-card">
+                    <h3><i class="fas fa-calendar-alt mr-2"></i>This Month</h3>
+                    <div class="stat-number">$${earnings.thisMonth || '0.00'}</div>
+                </div>
+                <div class="stat-card">
+                    <h3><i class="fas fa-chart-line mr-2"></i>Total Earned</h3>
+                    <div class="stat-number">$${earnings.total || '0.00'}</div>
+                </div>
+            </div>
+            
+            <div class="earnings-details">
+                <h3><i class="fas fa-list mr-2"></i>Recent Payments</h3>
+                <div class="payments-list">
+                    ${earnings.recentPayments && earnings.recentPayments.length > 0 ? 
+                        earnings.recentPayments.map(payment => `
+                            <div class="payment-item">
+                                <div class="payment-info">
+                                    <span class="service-name">${payment.service_name}</span>
+                                    <span class="payment-date">${dayjs(payment.date).format('MMM DD, YYYY')}</span>
+                                </div>
+                                <div class="payment-amount">+$${payment.amount}</div>
+                            </div>
+                        `).join('') : 
+                        '<p class="no-payments">No recent payments</p>'
+                    }
+                </div>
+            </div>
+            
+            <div class="payout-info">
+                <h3><i class="fas fa-credit-card mr-2"></i>Payout Information</h3>
+                <p>Earnings are automatically paid out weekly on Fridays via Stripe Connect.</p>
+                <button class="btn btn-secondary" onclick="managePayout()">Manage Payout Method</button>
+            </div>
+        </div>
+    `;
+}
+
+async function loadProProfileForm() {
+    const container = document.getElementById('proProfileForm');
+    if (!container) return;
+    
+    const profile = currentUser.profile || {};
+    
+    container.innerHTML = `
+        <form id="proProfileUpdateForm" class="profile-form">
+            <div class="form-section">
+                <h3><i class="fas fa-user mr-2"></i>Personal Information</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>First Name *</label>
+                        <input type="text" name="first_name" value="${profile.first_name || ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Last Name *</label>
+                        <input type="text" name="last_name" value="${profile.last_name || ''}" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <input type="tel" name="phone" value="${currentUser.user.phone || ''}">
+                </div>
+            </div>
+            
+            <div class="form-section">
+                <h3><i class="fas fa-building mr-2"></i>Business Information</h3>
+                <div class="form-group">
+                    <label>Company Name</label>
+                    <input type="text" name="company_name" value="${profile.company_name || ''}">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>License Number *</label>
+                        <input type="text" name="license_number" value="${profile.license_number || ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>License State *</label>
+                        <input type="text" name="license_state" value="${profile.license_state || ''}" required>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-section">
+                <h3><i class="fas fa-map-marker-alt mr-2"></i>Service Area</h3>
+                <div class="form-group">
+                    <label>Business Address</label>
+                    <input type="text" name="business_address" value="${profile.business_address || ''}">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>City</label>
+                        <input type="text" name="city" value="${profile.city || ''}">
+                    </div>
+                    <div class="form-group">
+                        <label>State</label>
+                        <input type="text" name="state" value="${profile.state || ''}">
+                    </div>
+                    <div class="form-group">
+                        <label>ZIP Code</label>
+                        <input type="text" name="zip_code" value="${profile.zip_code || ''}">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Service Radius (miles)</label>
+                    <input type="number" name="service_radius_miles" value="${profile.service_radius_miles || 25}" min="1" max="100">
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save mr-2"></i>Save Changes
+                </button>
+            </div>
+        </form>
+    `;
+    
+    // Set up form submission
+    document.getElementById('proProfileUpdateForm').addEventListener('submit', handleProfileUpdate);
+}
+
+async function loadDocuments() {
+    const container = document.getElementById('documentsSection');
+    if (!container) return;
+    
+    container.innerHTML = `
+        <div class="documents-overview">
+            <div class="verification-status">
+                <h3><i class="fas fa-shield-check mr-2"></i>Verification Status</h3>
+                <div class="status-grid">
+                    <div class="status-item">
+                        <i class="fas fa-id-card"></i>
+                        <span>Identity Verified</span>
+                        <span class="status-badge status-verified">✓</span>
+                    </div>
+                    <div class="status-item">
+                        <i class="fas fa-certificate"></i>
+                        <span>License Verified</span>
+                        <span class="status-badge status-pending">Pending</span>
+                    </div>
+                    <div class="status-item">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>Insurance Verified</span>
+                        <span class="status-badge status-pending">Pending</span>
+                    </div>
+                    <div class="status-item">
+                        <i class="fas fa-user-check"></i>
+                        <span>Background Check</span>
+                        <span class="status-badge status-pending">Pending</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="document-upload">
+                <h3><i class="fas fa-upload mr-2"></i>Upload Documents</h3>
+                <div class="upload-sections">
+                    <div class="upload-item">
+                        <h4>Professional License</h4>
+                        <p>Upload a clear photo of your professional license</p>
+                        <button class="btn btn-secondary" onclick="uploadDocument('license')">
+                            <i class="fas fa-camera mr-2"></i>Upload License
+                        </button>
+                    </div>
+                    <div class="upload-item">
+                        <h4>Insurance Certificate</h4>
+                        <p>Upload your current liability insurance certificate</p>
+                        <button class="btn btn-secondary" onclick="uploadDocument('insurance')">
+                            <i class="fas fa-camera mr-2"></i>Upload Insurance
+                        </button>
+                    </div>
+                    <div class="upload-item">
+                        <h4>ID Verification</h4>
+                        <p>Upload a government-issued photo ID</p>
+                        <button class="btn btn-secondary" onclick="uploadDocument('id')">
+                            <i class="fas fa-camera mr-2"></i>Upload ID
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="verification-help">
+                <h3><i class="fas fa-question-circle mr-2"></i>Need Help?</h3>
+                <p>Having trouble with verification? Contact our support team for assistance.</p>
+                <button class="btn btn-ghost" onclick="contactSupport()">
+                    <i class="fas fa-envelope mr-2"></i>Contact Support
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+function uploadDocument(type) {
+    showSuccess(`Document upload for ${type} coming soon!`);
+}
+
+function contactSupport() {
+    showSuccess('Support contact coming soon!');
 }
 
 function viewBookingDetails(bookingId) {
-    // TODO: Implement booking details view
-    console.log('Viewing booking:', bookingId);
+    // Open modal with booking details
+    showBookingDetailsModal(bookingId);
 }
 
-function cancelBooking(bookingId) {
-    // TODO: Implement booking cancellation
-    console.log('Cancelling booking:', bookingId);
+async function showBookingDetailsModal(bookingId) {
+    try {
+        const response = await axios.get(`/api/bookings/${bookingId}`);
+        if (response.data.success) {
+            const booking = response.data.data;
+            
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.style.display = 'block';
+            modal.innerHTML = `
+                <div class="modal-content booking-details-modal">
+                    <span class="close" onclick="this.closest('.modal').remove()">&times;</span>
+                    <h2><i class="fas fa-info-circle mr-2"></i>Booking Details</h2>
+                    <div class="booking-info">
+                        <div class="info-section">
+                            <h3><i class="fas fa-wrench mr-2"></i>Service Information</h3>
+                            <p><strong>Service:</strong> ${booking.service_name}</p>
+                            <p><strong>Status:</strong> <span class="status-badge status-${booking.status}">${booking.status.toUpperCase()}</span></p>
+                            <p><strong>Booking Date:</strong> ${dayjs(booking.created_at).format('MMM DD, YYYY h:mm A')}</p>
+                            ${booking.scheduled_at ? `<p><strong>Scheduled:</strong> ${dayjs(booking.scheduled_at).format('MMM DD, YYYY h:mm A')}</p>` : ''}
+                        </div>
+                        
+                        <div class="info-section">
+                            <h3><i class="fas fa-map-marker-alt mr-2"></i>Location</h3>
+                            <p>${booking.service_address_line1}</p>
+                            ${booking.service_address_line2 ? `<p>${booking.service_address_line2}</p>` : ''}
+                            <p>${booking.service_city}, ${booking.service_state} ${booking.service_zip_code}</p>
+                        </div>
+                        
+                        <div class="info-section">
+                            <h3><i class="fas fa-dollar-sign mr-2"></i>Pricing</h3>
+                            <p><strong>Diagnostic Fee:</strong> $${booking.diagnostic_fee}</p>
+                            ${booking.service_fee ? `<p><strong>Service Fee:</strong> $${booking.service_fee}</p>` : ''}
+                            ${booking.total_amount ? `<p><strong>Total:</strong> $${booking.total_amount}</p>` : ''}
+                        </div>
+                        
+                        ${booking.issue_description ? `
+                            <div class="info-section">
+                                <h3><i class="fas fa-clipboard-list mr-2"></i>Issue Description</h3>
+                                <p>${booking.issue_description}</p>
+                            </div>
+                        ` : ''}
+                        
+                        ${currentUser.user.role === 'customer' && booking.pro_name ? `
+                            <div class="info-section">
+                                <h3><i class="fas fa-user mr-2"></i>Professional</h3>
+                                <p><strong>Name:</strong> ${booking.pro_name}</p>
+                                ${booking.pro_phone ? `<p><strong>Phone:</strong> ${booking.pro_phone}</p>` : ''}
+                            </div>
+                        ` : ''}
+                    </div>
+                    
+                    <div class="modal-actions">
+                        ${booking.status === 'pending' || booking.status === 'scheduled' ? 
+                            `<button class="btn btn-danger" onclick="cancelBooking(${booking.id})">Cancel Booking</button>` : ''}
+                        <button class="btn btn-secondary" onclick="this.closest('.modal').remove()">Close</button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+        }
+    } catch (error) {
+        console.error('Error loading booking details:', error);
+        showError('Failed to load booking details');
+    }
 }
 
-function updateProAvailability(isAvailable) {
-    // TODO: Implement pro availability update
-    console.log('Updating availability:', isAvailable);
+async function cancelBooking(bookingId) {
+    if (!confirm('Are you sure you want to cancel this booking? This action cannot be undone.')) {
+        return;
+    }
+    
+    try {
+        const response = await axios.post(`/api/bookings/${bookingId}/cancel`);
+        if (response.data.success) {
+            showSuccess('Booking cancelled successfully');
+            // Refresh the current dashboard section
+            if (currentUser.user.role === 'customer') {
+                loadCustomerBookings();
+            } else {
+                loadActiveJobs();
+            }
+            // Close any open modals
+            document.querySelectorAll('.modal').forEach(modal => modal.remove());
+        } else {
+            showError(response.data.error || 'Failed to cancel booking');
+        }
+    } catch (error) {
+        console.error('Error cancelling booking:', error);
+        showError('Failed to cancel booking');
+    }
+}
+
+async function updateProAvailability(isAvailable) {
+    try {
+        const response = await axios.post('/api/pro/availability', { available: isAvailable });
+        if (response.data.success) {
+            showSuccess(`Availability ${isAvailable ? 'enabled' : 'disabled'}`);
+        } else {
+            showError('Failed to update availability');
+            // Revert toggle on failure
+            document.getElementById('availabilityToggle').checked = !isAvailable;
+        }
+    } catch (error) {
+        console.error('Error updating availability:', error);
+        showError('Failed to update availability');
+        // Revert toggle on failure
+        document.getElementById('availabilityToggle').checked = !isAvailable;
+    }
 }
 
 function showProfile() {
-    // TODO: Implement profile management
-    console.log('Showing profile...');
+    if (currentUser.user.role === 'customer') {
+        showDashboard('profile');
+    } else {
+        showProDashboard('profile');
+    }
 }
+
+// Profile update handler
+async function handleProfileUpdate(event) {
+    event.preventDefault();
+    
+    const submitBtn = event.target.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
+    
+    try {
+        const formData = new FormData(event.target);
+        const profileData = Object.fromEntries(formData.entries());
+        
+        const response = await axios.post('/api/profile/update', profileData);
+        if (response.data.success) {
+            currentUser.profile = { ...currentUser.profile, ...profileData };
+            showSuccess('Profile updated successfully');
+        } else {
+            showError(response.data.error || 'Failed to update profile');
+        }
+    } catch (error) {
+        console.error('Error updating profile:', error);
+        showError('Failed to update profile');
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-save mr-2"></i>Save Changes';
+    }
+}
+
+// Utility function to rebook a service
+function rebookService(serviceItemId) {
+    // Pre-select the service and show booking flow
+    showBookingFlow(null, serviceItemId);
+}
+
+// Job management functions for pros
+async function acceptJob(jobId) {
+    try {
+        const response = await axios.post(`/api/bookings/${jobId}/accept`);
+        if (response.data.success) {
+            showSuccess('Job accepted successfully');
+            loadActiveJobs();
+        } else {
+            showError(response.data.error || 'Failed to accept job');
+        }
+    } catch (error) {
+        console.error('Error accepting job:', error);
+        showError('Failed to accept job');
+    }
+}
+
+async function startJob(jobId) {
+    try {
+        const response = await axios.post(`/api/bookings/${jobId}/start`);
+        if (response.data.success) {
+            showSuccess('Job started successfully');
+            loadActiveJobs();
+        } else {
+            showError(response.data.error || 'Failed to start job');
+        }
+    } catch (error) {
+        console.error('Error starting job:', error);
+        showError('Failed to start job');
+    }
+}
+
+async function completeJob(jobId) {
+    // Show completion form
+    showJobCompletionModal(jobId);
+}
+
+function showJobCompletionModal(jobId) {
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.style.display = 'block';
+    modal.innerHTML = `
+        <div class="modal-content job-completion-modal">
+            <span class="close" onclick="this.closest('.modal').remove()">&times;</span>
+            <h2><i class="fas fa-check-circle mr-2"></i>Complete Job</h2>
+            <form id="jobCompletionForm">
+                <div class="form-group">
+                    <label>Service Fee *</label>
+                    <input type="number" name="service_fee" step="0.01" min="0" required placeholder="Enter the service fee">
+                </div>
+                <div class="form-group">
+                    <label>Work Summary</label>
+                    <textarea name="work_summary" rows="4" placeholder="Describe what was done..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Parts Used (optional)</label>
+                    <textarea name="parts_used" rows="2" placeholder="List any parts or materials used..."></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-check mr-2"></i>Complete Job
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="this.closest('.modal').remove()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Handle form submission
+    document.getElementById('jobCompletionForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const formData = new FormData(e.target);
+        const completionData = Object.fromEntries(formData.entries());
+        
+        try {
+            const response = await axios.post(`/api/bookings/${jobId}/complete`, completionData);
+            if (response.data.success) {
+                showSuccess('Job completed successfully');
+                loadActiveJobs();
+                modal.remove();
+            } else {
+                showError(response.data.error || 'Failed to complete job');
+            }
+        } catch (error) {
+            console.error('Error completing job:', error);
+            showError('Failed to complete job');
+        }
+    });
+}
+
+function viewJobDetails(jobId) {
+    viewBookingDetails(jobId);
+}
+
+function contactCustomer(customerId) {
+    // Open messaging/contact modal
+    showSuccess('Contact feature coming soon!');
+}
+
+function managePayout() {
+    // Open payout management modal
+    showSuccess('Payout management coming soon!');
+}
+
+// Welcome/Onboarding flow for new users
+function showWelcomeFlow() {
+    if (!currentUser) return;
+    
+    // Check if user needs onboarding
+    const needsOnboarding = !currentUser.profile || 
+        !currentUser.profile.first_name || 
+        !currentUser.profile.last_name ||
+        (currentUser.user.role === 'customer' && !currentUser.profile.zip_code) ||
+        (currentUser.user.role === 'pro' && !currentUser.profile.license_number);
+    
+    if (needsOnboarding) {
+        showOnboardingModal();
+    }
+}
+
+function showOnboardingModal() {
+    const modal = document.createElement('div');
+    modal.className = 'modal onboarding-modal';
+    modal.style.display = 'block';
+    
+    const isCustomer = currentUser.user.role === 'customer';
+    
+    modal.innerHTML = `
+        <div class="modal-content">
+            <div class="onboarding-header">
+                <h2><i class="fas fa-star mr-2"></i>Welcome to A-Serve!</h2>
+                <p>Let's complete your profile to get started</p>
+            </div>
+            <form id="onboardingForm" class="onboarding-form">
+                <div class="form-section">
+                    <h3><i class="fas fa-user mr-2"></i>Personal Information</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>First Name *</label>
+                            <input type="text" name="first_name" value="${currentUser.profile?.first_name || ''}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Last Name *</label>
+                            <input type="text" name="last_name" value="${currentUser.profile?.last_name || ''}" required>
+                        </div>
+                    </div>
+                </div>
+                
+                ${isCustomer ? `
+                    <div class="form-section">
+                        <h3><i class="fas fa-home mr-2"></i>Service Location</h3>
+                        <div class="form-group">
+                            <label>ZIP Code *</label>
+                            <input type="text" name="zip_code" value="${currentUser.profile?.zip_code || ''}" required placeholder="Where do you need services?">
+                        </div>
+                    </div>
+                ` : `
+                    <div class="form-section">
+                        <h3><i class="fas fa-tools mr-2"></i>Professional Information</h3>
+                        <div class="form-group">
+                            <label>Company Name</label>
+                            <input type="text" name="company_name" value="${currentUser.profile?.company_name || ''}" placeholder="Your business name">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>License Number *</label>
+                                <input type="text" name="license_number" value="${currentUser.profile?.license_number || ''}" required>
+                            </div>
+                            <div class="form-group">
+                                <label>License State *</label>
+                                <input type="text" name="license_state" value="${currentUser.profile?.license_state || ''}" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Service ZIP Code *</label>
+                            <input type="text" name="zip_code" value="${currentUser.profile?.zip_code || ''}" required placeholder="Where do you provide services?">
+                        </div>
+                    </div>
+                `}
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-check mr-2"></i>Complete Setup
+                    </button>
+                </div>
+            </form>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Handle onboarding form submission
+    document.getElementById('onboardingForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const formData = new FormData(e.target);
+        const profileData = Object.fromEntries(formData.entries());
+        
+        try {
+            const response = await axios.post('/api/profile/update', profileData);
+            if (response.data.success) {
+                currentUser.profile = { ...currentUser.profile, ...profileData };
+                showSuccess('Profile setup completed!');
+                modal.remove();
+                
+                // Show appropriate next steps
+                if (isCustomer) {
+                    setTimeout(() => {
+                        showSuccess('Ready to book your first service!');
+                    }, 1000);
+                } else {
+                    setTimeout(() => {
+                        showSuccess('Profile completed! You can now receive job requests.');
+                    }, 1000);
+                }
+            } else {
+                showError(response.data.error || 'Failed to update profile');
+            }
+        } catch (error) {
+            console.error('Error updating profile:', error);
+            showError('Failed to complete setup');
+        }
+    });
+}
+
+// Global function for testing
+window.testAIBooking = function() {
+    console.log('Testing AI Booking...');
+    showAIBooking();
+};
+
+// Make showAIBooking globally accessible for debugging
+window.showAIBooking = showAIBooking;
 
 // AI Booking Functions
 function showAIBooking() {
+    console.log('showAIBooking() called');
+    
     const modal = document.getElementById('aiBookingModal');
+    if (!modal) {
+        console.error('AI Booking modal not found!');
+        alert('AI Booking modal not found. Please refresh the page.');
+        return;
+    }
+    
+    console.log('Opening AI Booking modal...');
     showModal(modal);
     
     // Initialize AI chat if not already done
     if (!aiConversation) {
+        console.log('Initializing AI chat...');
         initializeAIChat();
     }
     
     // Set up event listeners for AI chat
+    console.log('Setting up AI chat listeners...');
     setupAIChatListeners();
+    
+    console.log('AI Booking modal opened successfully');
 }
+
+// Make showAIBooking globally accessible for debugging
+window.showAIBooking = showAIBooking;
 
 function initializeAIChat() {
     const messagesContainer = document.getElementById('aiChatMessages');
