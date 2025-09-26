@@ -95,7 +95,7 @@ app.get('/', (c) => {
           <p className="tagline">Professional home repair services on-demand</p>
           <p className="subtitle">Licensed • Insured • Trusted</p>
           <div className="cta-buttons">
-            <button id="fastBookBtn" className="btn btn-primary fast-booking-btn">
+            <button id="fastBookBtn" className="btn btn-primary fast-booking-btn" onclick="showFastBookModal()">
               <i className="fas fa-bolt"></i>
               Fast Book (3 Steps, &lt;1.5s)
             </button>

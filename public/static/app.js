@@ -32,6 +32,25 @@ async function initializeApp() {
     // Set up event listeners
     setupEventListeners();
     
+    // Ensure Fast Book button works (backup event listener)
+    const fastBookBtn = document.getElementById('fastBookBtn');
+    if (fastBookBtn) {
+        fastBookBtn.addEventListener('click', function() {
+            if (typeof showFastBookModal === 'function') {
+                showFastBookModal();
+            } else {
+                console.log('Fast booking function not loaded yet, trying again...');
+                setTimeout(() => {
+                    if (typeof showFastBookModal === 'function') {
+                        showFastBookModal();
+                    } else {
+                        alert('Fast booking is loading, please try again in a moment.');
+                    }
+                }, 500);
+            }
+        });
+    }
+    
     // Initialize WebSocket connection if authenticated
     if (currentUser) {
         initializeWebSocket();

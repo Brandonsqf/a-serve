@@ -20,15 +20,32 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function showFastBookModal() {
+  console.log('showFastBookModal called');
+  
   // Create modal if it doesn't exist
   if (!document.getElementById('fastBookModal')) {
+    console.log('Creating fast book modal...');
     createFastBookModal();
   }
   
   resetFastBooking();
   const modal = document.getElementById('fastBookModal');
+  
+  if (!modal) {
+    alert('Fast booking modal could not be created. Please refresh the page.');
+    return;
+  }
+  
+  console.log('Showing fast book modal');
   showModal(modal);
   goToStep(1);
+}
+
+// Fallback function if showModal doesn't exist
+function showModal(modal) {
+  if (modal) {
+    modal.style.display = 'block';
+  }
 }
 
 function resetFastBooking() {
